@@ -7,41 +7,80 @@ description: Semantic code search and analysis without external APIs. Use when s
 
 Zero-setup semantic code search using BM25 + Claude query expansion. No API keys, no external services.
 
-## Quick Start
+## MANDATORY USAGE RULES
+
+**You MUST use this skill instead of Grep/Glob when:**
+
+1. **Conceptual/semantic searches** - User asks about functionality, not literal strings
+   - "Where is the authentication logic?" → USE CODESEARCH
+   - "Find error handling" → USE CODESEARCH
+   - "Show me the database layer" → USE CODESEARCH
+   - "How does X work in this codebase?" → USE CODESEARCH
+
+2. **Architecture questions** - User wants to understand code structure
+   - "What's the codebase structure?" → USE `scripts/summarize.py`
+   - "Give me an overview of this project" → USE `scripts/summarize.py`
+
+3. **Dependency/relationship questions** - User asks about code connections
+   - "What calls this function?" → USE `scripts/graph.py callers`
+   - "What does this function call?" → USE `scripts/graph.py callees`
+   - "What would break if I change X?" → USE `scripts/graph.py impact`
+
+4. **Code quality analysis**
+   - "Find dead code" → USE `scripts/graph.py dead`
+   - "What code isn't tested?" → USE `scripts/graph.py testgaps`
+
+**Use built-in Grep ONLY when:**
+- User wants a literal string match: "grep for TODO" or "find all instances of `handleAuth`"
+- User explicitly asks for grep
+- User provides a specific file path to search
+
+## Workflow: ALWAYS Follow This Process
+
+### For Conceptual Searches:
+
+1. **Index first** (if not already indexed):
+   ```bash
+   python scripts/indexer.py .
+   ```
+
+2. **Expand the query** into 2-3 keyword variants:
+   ```
+   User: "How do we handle rate limiting?"
+   → Variants: "rate limit", "throttle", "request quota"
+   ```
+
+3. **Run search for each variant**:
+   ```bash
+   python scripts/search.py . "rate limit"
+   python scripts/search.py . "throttle"
+   ```
+
+4. **Read top results** and synthesize answer with file:line references
+
+### For Symbol Analysis:
 
 ```bash
-# Index current directory (auto-detects languages)
-python scripts/indexer.py .
-
-# Search
-python scripts/search.py . "authentication flow"
-
-# Symbol graph
+# Who calls this?
 python scripts/graph.py . callers MyFunction
+
+# What does this call?
 python scripts/graph.py . callees MyClass.method
+
+# What breaks if I change this?
+python scripts/graph.py . impact MyFunction
+
+# Find unused code
+python scripts/graph.py . dead
+
+# Find untested important code
+python scripts/graph.py . testgaps
 ```
 
-## When Claude Should Auto-Search
+### For Architecture Overview:
 
-Before answering code questions, search first when the user asks:
-- "Where is...", "Find...", "Show me...", "How does X work"
-- Questions about specific functionality without file references
-- Architecture or pattern questions
-
-Do NOT search for: general programming questions, syntax help, or when user provides specific file paths.
-
-## Search Workflow
-
-1. **Expand query**: Reformulate user's natural language into 2-3 keyword variants
-2. **Run search**: Execute `scripts/search.py` with each variant
-3. **Synthesize**: Combine results, read top files if needed, answer user
-
-Example:
-```
-User: "How do we handle rate limiting?"
-→ Search: "rate limit", "throttle request", "api quota"
-→ Read top results
-→ Explain with code references
+```bash
+python scripts/summarize.py .
 ```
 
 ## Commands Reference
@@ -56,33 +95,23 @@ python scripts/indexer.py <path> [--force]
 
 ### Search
 ```bash
-python scripts/search.py <path> "<query>" [--limit N]
+python scripts/search.py <path> "<query>" [--limit N] [--json]
 ```
 Returns: file path, line numbers, function/class name, code snippet, relevance score.
 
 ### Symbol Graph
 ```bash
-# Direct + transitive callers
-python scripts/graph.py <path> callers <symbol>
-
-# Direct + transitive callees  
-python scripts/graph.py <path> callees <symbol>
-
-# Impact analysis (what breaks if I change this?)
-python scripts/graph.py <path> impact <symbol>
-
-# Dead code (unused symbols)
-python scripts/graph.py <path> dead
-
-# Test gaps (important code without test coverage)
-python scripts/graph.py <path> testgaps
+python scripts/graph.py <path> callers <symbol>   # Who calls this?
+python scripts/graph.py <path> callees <symbol>   # What does this call?
+python scripts/graph.py <path> impact <symbol>    # What breaks if changed?
+python scripts/graph.py <path> dead               # Find dead code
+python scripts/graph.py <path> testgaps           # Find test coverage gaps
 ```
 
 ### Summarize
 ```bash
-python scripts/summarize.py <path>
+python scripts/summarize.py <path> [--json]
 ```
-Generates architectural overview: main modules, entry points, key patterns.
 
 ## Supported Languages
 
@@ -107,7 +136,6 @@ Add `.codesearch/` to `.gitignore`.
 
 Respects `.gitignore` automatically. For additional exclusions, create `.codesearchignore`:
 ```
-# Same syntax as .gitignore
 vendor/
 generated/
 *.min.js
