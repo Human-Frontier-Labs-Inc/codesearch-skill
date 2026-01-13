@@ -4,20 +4,25 @@ Zero-setup semantic code search using BM25 + Claude query expansion. No API keys
 
 ## Installation
 
-### Option 1: Copy to your project
+### Option 1: Install via Claude Code (Recommended)
 
-Copy the entire `codesearch/` folder to your project's `.claude/skills/` directory:
+Simply paste this URL into Claude Code and say:
 
-```bash
-mkdir -p .claude/skills
-cp -r codesearch .claude/skills/
+> "Install this skill globally" or "Install this skill in this project"
+
+```
+https://github.com/Human-Frontier-Labs-Inc/codesearch-skill
 ```
 
 ### Option 2: Clone from GitHub
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/codesearch-skill.git .claude/skills/codesearch
+git clone https://github.com/Human-Frontier-Labs-Inc/codesearch-skill.git .claude/skills/codesearch
 ```
+
+### Option 3: Copy manually
+
+Copy the entire folder to your project's `.claude/skills/` directory.
 
 ## Requirements
 
